@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ads Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.13);
+    --accent: #5b5ef4;
+    --accent2: #a78bfa;
+    --green: #22d3a0;
+    --yellow: #f59e0b;
+    --red: #f43f5e;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .logo span { color: var(--muted); font-weight: 400; }
+
+  /* CONNECT PANEL */
+  #connect-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    gap: 20px;
+  }
+  .connect-card {
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .connect-card h2 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .connect-card p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    font-family: var(--mono);
+  }
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 16px;
+  }
+  input:focus { border-color: var(--accent); }
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .help-link {
+    font-size: 12px;
+    color: var(--accent2);
+    text-decoration: none;
+    font-family: var(--mono);
+    margin-top: 4px;
+    display: block;
+    text-align: center;
+  }
+
+  /* MAIN DASHBOARD */
+  #dashboard { display: none; flex-direction: column; flex: 1; }
+
+  /* TOOLBAR */
+  .toolbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .account-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    background: rgba(34,211,160,0.1);
+    border: 1px solid rgba(34,211,160,0.2);
+    border-radius: 6px;
+    padding: 4px 10px;
+  }
+  .btn-sm {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border-bright);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: background 0.15s;
+  }
+  .btn-sm:hover { background: var(--surface); }
+  .btn-sm.active { border-color: var(--accent); color: var(--accent2); }
+  .spacer { flex: 1; }
+  .disconnect-btn {
+    font-size: 12px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: color 0.2s;
+  }
+  .disconnect-btn:hover { color: var(--red); }
+
+  /* BODY LAYOUT */
+  .dash-body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  /* LEFT — campaigns list */
+  .campaigns-pane {
+    width: 320px;
+    min-width: 220px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+  .pane-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 20px 10px;
+  }
+  .campaign-item {
+    padding: 12px 20px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .campaign-item:hover { background: var(--surface); }
+  .campaign-item.selected {
+    background: var(--surface);
+    border-left-color: var(--accent);
+  }
+  .camp-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .camp-meta {
+    display: flex;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .dot-active { background: var(--green); }
+  .dot-paused { background: var(--yellow); }
+  .dot-off { background: var(--muted); }
+
+  /* RIGHT — detail + chat */
+  .detail-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* METRICS STRIP */
+  .metrics-strip {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 12px;
+  }
+  .metric-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .metric-delta {
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-top: 2px;
+  }
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+
+  /* CREATIVE TABLE */
+  .creatives-section {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .badge-winner { background: rgba(34,211,160,0.15); color: var(--green); }
+  .badge-warn { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .badge-dead { background: rgba(244,63,94,0.15); color: var(--red); }
+  .badge-ok { background: rgba(255,255,255,0.06); color: var(--muted); }
+
+  /* AI CHAT */
+  .chat-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg {
+    display: flex;
+    gap: 10px;
+    max-width: 92%;
+  }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .avatar-ai { background: var(--accent); color: #fff; }
+  .avatar-user { background: var(--surface2); border: 1px solid var(--border-bright); color: var(--muted); }
+  .msg-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .msg.user .msg-bubble {
+    background: var(--surface2);
+    border-color: var(--border-bright);
+  }
+  .msg-bubble.thinking {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* CHAT INPUT */
+  .chat-input-wrap {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 11px 16px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    outline: none;
+    resize: none;
+    height: 44px;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus { border-color: var(--accent); height: 88px; }
+  .send-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+    align-self: flex-end;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn svg { width: 16px; height: 16px; fill: #fff; }
+
+  /* QUICK PROMPTS */
+  .quick-prompts {
+    display: flex;
+    gap: 6px;
+    padding: 0 24px 12px;
+    flex-wrap: wrap;
+  }
+  .qp-btn {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-bright);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .qp-btn:hover { color: var(--accent2); border-color: var(--accent); }
+
+  /* LOADING */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 100;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--border-bright);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: var(--mono);
+    gap: 8px;
+  }
+  .empty-icon { font-size: 32px; opacity: 0.3; }
+
+  @media (max-width: 600px) {
+    .campaigns-pane { width: 200px; min-width: 160px; }
+    .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Ads Intelligence <span>/ by Elevate</span></div>
+  <div style="font-size:11px;font-family:var(--mono);color:var(--muted)">powered by Claude</div>
+</div>
+
+<!-- CONNECT PANEL -->
+<div id="connect-panel">
+  <div class="connect-card">
+    <h2>Conecta tu cuenta</h2>
+    <p>Necesitas un Access Token de Meta con permisos de ads_read</p>
+
+    <div class="field-label">Access Token</div>
+    <input type="password" id="token-input" placeholder="EAAxxxxxxxxxxxxxxx..." />
+
+    <div class="field-label">Ad Account ID</div>
+    <input type="text" id="account-input" placeholder="act_123456789" />
+
+    <button class="btn-primary" id="connect-btn" onclick="connectAccount()">Conectar cuenta →</button>
+    <a href="https://developers.facebook.com/tools/explorer/" target="_blank" class="help-link">
+      ↗ Obtener token en Graph API Explorer
+    </a>
+  </div>
+
+  <div style="font-size:11px;font-family:var(--mono);color:var(--muted);text-align:center;max-width:380px;line-height:1.7">
+    Tu token nunca sale de tu navegador.<br>Solo se usa para llamar directamente a la API de Meta.
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="toolbar">
+    <div class="account-badge" id="account-label">●  act_...</div>
+    <button class="btn-sm active" onclick="loadData('today')">Hoy</button>
+    <button class="btn-sm" onclick="loadData('last_7d')">7 días</button>
+    <button class="btn-sm" onclick="loadData('last_30d')">30 días</button>
+    <div class="spacer"></div>
+    <button class="btn-sm" onclick="refreshData()">↺ Actualizar</button>
+    <button class="disconnect-btn" onclick="disconnect()">Desconectar</button>
+  </div>
+
+  <div class="dash-body">
+    <!-- LEFT PANE -->
+    <div class="campaigns-pane">
+      <div class="pane-title">Campañas</div>
+      <div id="campaigns-list"></div>
+    </div>
+
+    <!-- RIGHT PANE -->
+    <div class="detail-pane">
+      <div id="no-selection" class="empty-state">
+        <div class="empty-icon">↖</div>
+        <div>Selecciona una campaña</div>
+      </div>
+
+      <div id="campaign-detail" style="display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
+        <!-- METRICS -->
+        <div class="metrics-strip" id="metrics-strip"></div>
+
+        <!-- CREATIVES TABLE -->
+        <div class="creatives-section">
+          <div class="section-title">Creativos activos</div>
+          <table id="creatives-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Días</th>
+                <th>CTR</th>
+                <th>CPC</th>
+                <th>Frec.</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="creatives-body"></tbody>
+          </table>
+        </div>
+
+        <!-- CHAT -->
+        <div class="chat-section">
+          <div class="quick-prompts">
+            <button class="qp-btn" onclick="quickPrompt('¿Cómo van estas campañas? Dame un diagnóstico rápido.')">diagnóstico general</button>
+            <button class="qp-btn" onclick="quickPrompt('¿Qué creativo hay que cambiar ya?')">creativos a cambiar</button>
+            <button class="qp-btn" onclick="quickPrompt('¿Cuál es el creativo ganador y por qué?')">creativo ganador</button>
+            <button class="qp-btn" onclick="quickPrompt('¿Qué ajustes le hago a esta campaña esta semana?')">qué ajustar</button>
+          </div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-input-wrap">
+            <textarea class="chat-input" id="chat-input" placeholder="Pregúntame sobre esta campaña..." onkeydown="handleKey(event)"></textarea>
+            <button class="send-btn" onclick="sendMessage()">
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Cargando campañas...</div>
+</div>
+
+<script>
+  let TOKEN = '';
+  let ACCOUNT_ID = '';
+  let campaigns = [];
+  let selectedCampaign = null;
+  let selectedCampaignAds = [];
+  let dateRange = 'today';
+  let chatHistory = [];
+
+  // ── CONNECT ──────────────────────────────────────────────
+  async function connectAccount() {
+    const token = document.getElementById('token-input').value.trim();
+    const account = document.getElementById('account-input').value.trim();
+    if (!token || !account) return alert('Ingresa el token y el ID de cuenta');
+
+    TOKEN = token;
+    ACCOUNT_ID = account.startsWith('act_') ? account : 'act_' + account;
+    showLoading('Verificando cuenta...');
+
+    try {
+      const res = await fetch(
+        `https://graph.facebook.com/v19.0/${ACCOUNT_ID}?fields=name,currency,timezone_name&access_token=${TOKEN}`
+      );
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+
+      document.getElementById('account-label').textContent = `● ${data.name || ACCOUNT_ID}`;
+      document.getElementById('connect-panel').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'flex';
+      hideLoading();
+      await loadData('last_7d');
+    } catch(e) {
+      hideLoading();
+      alert('Error al conectar: ' + e.message);
+    }
+  }
+
+  // ── LOAD CAMPAIGNS ────────────────────────────────────────
+  async function loadData(range) {
+    dateRange = range;
+    document.querySelectorAll('.toolbar .btn-sm').forEach(b => b.classList.remove('active'));
+    event?.target?.classList.add('active');
+    showLoading('Cargando campañas...');
+
+    const datePreset = range;
+    try {
+      const fields = [
+        'id','name','status','objective',
+        `insights.date_preset(${datePreset}){spend,impressions,clicks,ctr,cpc,reach,frequency,actions,cost_per_action_type}`
+      ].join(',');
+
+      const res = await fetch(
+        `https://graph.facebook.com/v19.0/${ACCOUNT_ID}/campaigns?fields=${fields}&limit=20&access_token=${TOKEN}`
+      );
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+
+      campaigns = data.data || [];
+      renderCampaignsList();
+      hideLoading();
+    } catch(e) {
+      hideLoading();
+      alert('Error cargando campañas: ' + e.message);
+    }
+  }
+
+  function renderCampaignsList() {
+    const list = document.getElementById('campaigns-list');
+    list.innerHTML = '';
+    campaigns.forEach(c => {
+      const ins = c.insights?.data?.[0];
+      const status = c.status;
+      const dotClass = status === 'ACTIVE' ? 'dot-active' : status === 'PAUSED' ? 'dot-paused' : 'dot-off';
+      const spend = ins ? '$' + parseFloat(ins.spend).toFixed(0) : '—';
+      const ctr = ins ? parseFloat(ins.ctr).toFixed(2) + '%' : '—';
+
+      const el = document.createElement('div');
+      el.className = 'campaign-item';
+      el.innerHTML = `
+        <div class="camp-name">
+          <span class="status-dot ${dotClass}"></span>
+          ${c.name}
+        </div>
+        <div class="camp-meta">
+          <span>${spend}</span>
+          <span>CTR ${ctr}</span>
+        </div>
+      `;
+      el.onclick = () => selectCampaign(c.id);
+      list.appendChild(el);
+    });
+  }
+
+  // ── SELECT CAMPAIGN ───────────────────────────────────────
+  async function selectCampaign(id) {
+    document.querySelectorAll('.campaign-item').forEach((el, i) => {
+      el.classList.toggle('selected', campaigns[i]?.id === id);
+    });
+
+    selectedCampaign = campaigns.find(c => c.id === id);
+    if (!selectedCampaign) return;
+
+    document.getElementById('no-selection').style.display = 'none';
+    const detail = document.getElementById('campaign-detail');
+    detail.style.display = 'flex';
+
+    renderMetrics(selectedCampaign);
+    chatHistory = [];
+    document.getElementById('chat-messages').innerHTML = '';
+
+    showLoading('Cargando creativos...');
+    await loadAds(id);
+    hideLoading();
+  }
+
+  function renderMetrics(c) {
+    const ins = c.insights?.data?.[0];
+    const strip = document.getElementById('metrics-strip');
+    const fmt = (v, d=2) => v ? parseFloat(v).toFixed(d) : '—';
+    const fmtCurrency = v => v ? '$' + parseFloat(v).toLocaleString('es-CO', {maximumFractionDigits:0}) : '—';
+
+    const metrics = [
+      { label: 'Gasto', value: fmtCurrency(ins?.spend) },
+      { label: 'Impresiones', value: ins ? parseInt(ins.impressions).toLocaleString() : '—' },
+      { label: 'Clics', value: ins ? parseInt(ins.clicks).toLocaleString() : '—' },
+      { label: 'CTR', value: ins ? fmt(ins.ctr) + '%' : '—' },
+      { label: 'CPC', value: fmtCurrency(ins?.cpc) },
+      { label: 'Frecuencia', value: fmt(ins?.frequency, 1) },
+    ];
+
+    strip.innerHTML = metrics.map(m => `
+      <div class="metric-card">
+        <div class="metric-label">${m.label}</div>
+        <div class="metric-value">${m.value}</div>
+      </div>
+    `).join('');
+  }
+
+  // ── LOAD ADS ──────────────────────────────────────────────
+  async function loadAds(campaignId) {
+    try {
+      const fields = [
+        'id','name','status','creative{name,object_type}',
+        `insights.date_preset(${dateRange}){spend,impressions,clicks,ctr,cpc,frequency,actions}`
+      ].join(',');
+
+      const res = await fetch(
+        `https://graph.facebook.com/v19.0/${campaignId}/ads?fields=${fields}&limit=30&access_token=${TOKEN}`
+      );
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+
+      selectedCampaignAds = data.data || [];
+      renderCreativesTable(selectedCampaignAds);
+    } catch(e) {
+      console.error('Error ads:', e);
+    }
+  }
+
+  function renderCreativesTable(ads) {
+    const tbody = document.getElementById('creatives-body');
+    tbody.innerHTML = '';
+
+    if (!ads.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">Sin creativos</td></tr>';
+      return;
+    }
+
+    ads.forEach(ad => {
+      const ins = ad.insights?.data?.[0];
+      const ctr = ins ? parseFloat(ins.ctr) : 0;
+      const freq = ins ? parseFloat(ins.frequency) : 0;
+      const cpc = ins ? parseFloat(ins.cpc) : 0;
+
+      let badgeClass = 'badge-ok', badgeText = 'activo';
+      if (freq > 3.5 || (ctr < 0.5 && ins)) { badgeClass = 'badge-dead'; badgeText = 'cambiar'; }
+      else if (ctr > 2 && freq < 2.5) { badgeClass = 'badge-winner'; badgeText = 'ganador'; }
+      else if (freq > 2.5 || ctr < 1) { badgeClass = 'badge-warn'; badgeText = 'vigilar'; }
+
+      const type = ad.creative?.object_type || 'N/A';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--sans);font-size:12px">${ad.name}</td>
+        <td>${type}</td>
+        <td>—</td>
+        <td>${ins ? ctr.toFixed(2)+'%' : '—'}</td>
+        <td>${ins ? '$'+cpc.toFixed(0) : '—'}</td>
+        <td style="${freq>3?'color:var(--red)':freq>2.5?'color:var(--yellow)':''}">${ins ? freq.toFixed(1) : '—'}</td>
+        <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ── CHAT ──────────────────────────────────────────────────
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function quickPrompt(text) {
+    document.getElementById('chat-input').value = text;
+    sendMessage();
+  }
+
+  function buildCampaignContext() {
+    if (!selectedCampaign) return '';
+    const ins = selectedCampaign.insights?.data?.[0];
+    const c = selectedCampaign;
+
+    let ctx = `=== DATOS EN TIEMPO REAL DE META ADS ===\n`;
+    ctx += `Campaña: "${c.name}"\n`;
+    ctx += `Estado: ${c.status} | Objetivo: ${c.objective || 'N/A'}\n`;
+    ctx += `Período: ${dateRange}\n\n`;
+
+    if (ins) {
+      ctx += `MÉTRICAS GENERALES:\n`;
+      ctx += `- Gasto: $${parseFloat(ins.spend).toLocaleString()} COP\n`;
+      ctx += `- Impresiones: ${parseInt(ins.impressions).toLocaleString()}\n`;
+      ctx += `- Clics: ${parseInt(ins.clicks).toLocaleString()}\n`;
+      ctx += `- CTR: ${parseFloat(ins.ctr).toFixed(2)}%\n`;
+      ctx += `- CPC: $${parseFloat(ins.cpc).toFixed(0)}\n`;
+      ctx += `- Alcance: ${parseInt(ins.reach || 0).toLocaleString()}\n`;
+      ctx += `- Frecuencia: ${parseFloat(ins.frequency).toFixed(2)}\n`;
+      if (ins.actions) {
+        ctx += `- Acciones: ${JSON.stringify(ins.actions)}\n`;
+      }
+    }
+
+    if (selectedCampaignAds.length) {
+      ctx += `\nCREATIVOS (${selectedCampaignAds.length} ads):\n`;
+      selectedCampaignAds.forEach(ad => {
+        const ai = ad.insights?.data?.[0];
+        ctx += `\nAd: "${ad.name}" | Estado: ${ad.status} | Tipo: ${ad.creative?.object_type || 'N/A'}\n`;
+        if (ai) {
+          ctx += `  CTR: ${parseFloat(ai.ctr).toFixed(2)}% | CPC: $${parseFloat(ai.cpc).toFixed(0)} | Frec: ${parseFloat(ai.frequency).toFixed(2)} | Gasto: $${parseFloat(ai.spend).toFixed(0)}\n`;
+        } else {
+          ctx += `  Sin datos de insights en este período\n`;
+        }
+      });
+    }
+
+    return ctx;
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage('user', text);
+    input.value = '';
+    input.style.height = '44px';
+
+    const thinkingEl = addMessage('ai', '...', true);
+    const campaignCtx = buildCampaignContext();
+
+    chatHistory.push({ role: 'user', content: text });
+
+    const systemPrompt = `Eres un experto en Meta Ads y marketing digital especializado en el mercado colombiano y LATAM. 
+Trabajas para Elevate Ads LLC y ayudas a analizar campañas en tiempo real.
+
+Cuando el usuario te pregunte sobre campañas, analiza los datos con criterio experto:
+- CTR bueno para Colombia: >1.5% (excelente >2.5%)
+- Frecuencia máxima antes de quemar un creativo: 3.0-3.5
+- CPC aceptable depende del nicho (boutiques, servicios locales, etc.)
+- Un creativo "ganador" combina CTR alto + frecuencia baja + buen costo por resultado
+
+Sé directo, concreto y accionable. Usa el contexto real de las campañas que se te da.
+Responde en español, de forma clara y profesional pero cercana. Sin rodeos.`;
+
+    const messages = [
+      {
+        role: 'user',
+        content: campaignCtx
+          ? `Contexto de la campaña:\n${campaignCtx}\n\nMi pregunta: ${text}`
+          : text
+      },
+      ...chatHistory.slice(1).map(m => ({ role: m.role, content: m.content }))
+    ];
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: campaignCtx ? `Contexto de la campaña:\n${campaignCtx}\n\nMi pregunta: ${text}` : text }]
+        })
+      });
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || 'Sin respuesta';
+
+      thinkingEl.remove();
+      addMessage('ai', reply);
+      chatHistory.push({ role: 'assistant', content: reply });
+    } catch(e) {
+      thinkingEl.remove();
+      addMessage('ai', 'Error al conectar con Claude: ' + e.message);
+    }
+  }
+
+  function addMessage(role, text, thinking=false) {
+    const container = document.getElementById('chat-messages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + (role === 'user' ? 'user' : '');
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar ' + (role === 'user' ? 'avatar-user' : 'avatar-ai');
+    avatar.textContent = role === 'user' ? 'TU' : 'AI';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble' + (thinking ? ' thinking' : '');
+    bubble.textContent = text;
+
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+    container.appendChild(wrap);
+    container.scrollTop = container.scrollHeight;
+    return wrap;
+  }
+
+  // ── UTILS ─────────────────────────────────────────────────
+  async function refreshData() {
+    if (!selectedCampaign) return loadData(dateRange);
+    showLoading('Actualizando...');
+    await loadData(dateRange);
+    if (selectedCampaign) await selectCampaign(selectedCampaign.id);
+    hideLoading();
+  }
+
+  function disconnect() {
+    TOKEN = ''; ACCOUNT_ID = ''; campaigns = []; selectedCampaign = null;
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('connect-panel').style.display = 'flex';
+    document.getElementById('token-input').value = '';
+    document.getElementById('account-input').value = '';
+  }
+
+  function showLoading(msg='Cargando...') {
+    document.getElementById('loading-text').textContent = msg;
+    document.getElementById('loading').classList.add('show');
+  }
+  function hideLoading() {
+    document.getElementById('loading').classList.remove('show');
+  }
+</script>
+</body>
+</html>
